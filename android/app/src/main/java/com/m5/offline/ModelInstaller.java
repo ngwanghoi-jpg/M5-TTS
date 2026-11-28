@@ -16,13 +16,13 @@ final class ModelInstaller {
         "text_embeddings.npy", "audio_embeddings.npy", "tokenizer.bin", "voices.json", "manifest.json")));
     static File install(File zipPath, File parent, AtomicBoolean cancelled, M5Engine.Progress progress) throws Exception {
         File stage = new File(parent, "m5-staging-" + UUID.randomUUID());
-        if (!stage.mkdir()) throw new IOException("无法创建模型目录");
+        if (!stage.mkdir()) throw new IOException("無法創建模型目錄");
         try (ZipFile zip = new ZipFile(zipPath)) {
             Map<String, ZipEntry> entries = bundleEntries(zip);
             ZipEntry bundleEntry = entries.get("bundle.json");
             // Some ZIP readers do not expose an entry size. Bound the actual bytes below.
             if (bundleEntry.getSize() == 0 || bundleEntry.getSize() > 65536)
-                throw new IOException("模型包清单 bundle.json 的大小不正确，请重新下载模型包");
+                throw new IOException("模型包清單 bundle.json 的大小不正確，請重新下載模型包");
             byte[] manifestBytes;
             try (InputStream in = zip.getInputStream(bundleEntry)) { manifestBytes = limited(in, 65536); }
             JSONObject bundle = new JSONObject(new String(manifestBytes, StandardCharsets.UTF_8));
@@ -39,44 +39,44 @@ final class ModelInstaller {
                 total += size;
             }
             if (total > 1600L * 1024 * 1024 || parent.getUsableSpace() < total + 128L * 1024 * 1024)
-                throw new IOException("存储空间不足，请清理至少 3GB 空间后重试");
+                throw new IOException("存儲空間不足，請清理至少 3GB 空間後重試");
             long copied = 0, lastProgress = 0; byte[] block = new byte[1024 * 1024];
             for (String name : new TreeSet<>(REQUIRED)) {
-                if (cancelled.get()) throw new InterruptedIOException("已取消导入");
+                if (cancelled.get()) throw new InterruptedIOException("已取消導入");
                 JSONObject item = spec.getJSONObject(name); long expected = item.getLong("size"), count = 0;
                 ZipEntry entry = entries.get(name);
                 if (entry == null || (entry.getSize() >= 0 && entry.getSize() != expected))
-                    throw new IOException("模型文件缺失或尺寸错误：" + name + "，请重新下载模型包");
+                    throw new IOException("模型文件缺失或尺寸錯誤：" + name + "，請重新下載模型包");
                 MessageDigest digest = MessageDigest.getInstance("SHA-256");
                 try (InputStream in = zip.getInputStream(entry); OutputStream out = new FileOutputStream(new File(stage, name))) {
                     int n;
                     while ((n = in.read(block)) != -1) {
-                        if (cancelled.get()) throw new InterruptedIOException("已取消导入");
+                        if (cancelled.get()) throw new InterruptedIOException("已取消導入");
                         count += n; copied += n;
-                        if (count > expected) throw new IOException("模型文件超出声明大小");
+                        if (count > expected) throw new IOException("模型文件超出聲明大小");
                         digest.update(block, 0, n); out.write(block, 0, n);
                         long now = System.nanoTime();
                         if (now - lastProgress > 250000000L) {
-                            progress.update("正在校验并导入模型… " + copied / 1048576 + "/" + total / 1048576 + " MB"); lastProgress = now;
+                            progress.update("正在校驗並導入模型… " + copied / 1048576 + "/" + total / 1048576 + " MB"); lastProgress = now;
                         }
                     }
                 }
                 if (count != expected || !hex(digest.digest()).equals(item.getString("sha256")))
-                    throw new IOException("模型校验失败：" + name + "，请重新下载模型包");
+                    throw new IOException("模型校驗失敗：" + name + "，請重新下載模型包");
             }
             Files.write(new File(stage, "bundle.json").toPath(), manifestBytes);
-            if (cancelled.get()) throw new InterruptedIOException("已取消导入");
+            if (cancelled.get()) throw new InterruptedIOException("已取消導入");
             File current = new File(parent, "m5-model"), backup = new File(parent, "m5-old-" + UUID.randomUUID());
             boolean hadPrevious = current.exists();
-            if (hadPrevious && !current.renameTo(backup)) throw new IOException("无法替换旧模型");
+            if (hadPrevious && !current.renameTo(backup)) throw new IOException("無法替換舊模型");
             if (!stage.renameTo(current)) {
                 if (hadPrevious) backup.renameTo(current);
-                throw new IOException("无法启用模型");
+                throw new IOException("無法啓用模型");
             }
             if (hadPrevious) deleteTree(backup);
             return current;
         } catch (ZipException e) {
-            throw new IOException("模型 ZIP 已损坏或下载未完成，请重新下载模型包", e);
+            throw new IOException("模型 ZIP 已損壞或下載未完成，請重新下載模型包", e);
         } finally { if (stage.exists()) deleteTree(stage); }
     }
     /** Record the actual selected archive, without extracting any file. */
@@ -92,7 +92,7 @@ final class ModelInstaller {
             }
             return details.put("entry_count", zip.size()).put("entries", entries);
         } catch (ZipException e) {
-            throw new IOException("模型 ZIP 已损坏或下载未完成，请重新下载模型包", e);
+            throw new IOException("模型 ZIP 已損壞或下載未完成，請重新下載模型包", e);
         }
     }
     private static Map<String, ZipEntry> bundleEntries(ZipFile zip) throws IOException {
@@ -101,18 +101,18 @@ final class ModelInstaller {
         for (ZipEntry entry : all) {
             String name = entry.getName();
             if (name.equals("bundle.json")) {
-                if (prefix != null) throw new IOException("模型包包含多个 bundle.json 清单");
+                if (prefix != null) throw new IOException("模型包包含多個 bundle.json 清單");
                 prefix = "";
             } else if (name.endsWith("/bundle.json")) {
                 String folder = name.substring(0, name.length() - "/bundle.json".length());
                 if (!folder.isEmpty() && !folder.equals(".") && !folder.equals("..")
                         && folder.indexOf('/') < 0 && folder.indexOf('\\') < 0 && folder.indexOf('\0') < 0) {
-                    if (prefix != null) throw new IOException("模型包包含多个 bundle.json 清单");
+                    if (prefix != null) throw new IOException("模型包包含多個 bundle.json 清單");
                     prefix = folder + "/";
                 }
             }
         }
-        if (prefix == null) throw new IOException("所选 ZIP 中缺少 bundle.json 模型清单，请重新下载配套模型包");
+        if (prefix == null) throw new IOException("所選 ZIP 中缺少 bundle.json 模型清單，請重新下載配套模型包");
         Map<String, ZipEntry> entries = new HashMap<>();
         for (ZipEntry entry : all) {
             String raw = entry.getName();
@@ -120,13 +120,13 @@ final class ModelInstaller {
             if (!raw.startsWith(prefix)) throw new IOException("模型包包含未知文件：" + raw);
             String name = raw.substring(prefix.length());
             if ((!REQUIRED.contains(name) && !name.equals("bundle.json")) || entries.put(name, entry) != null)
-                throw new IOException("模型包包含未知或重复文件：" + raw);
+                throw new IOException("模型包包含未知或重複文件：" + raw);
         }
         return entries;
     }
     private static byte[] limited(InputStream in, int limit) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream(); byte[] b = new byte[4096]; int n;
-        while ((n = in.read(b)) != -1) { if (out.size() + n > limit) throw new IOException("文件过大"); out.write(b, 0, n); }
+        while ((n = in.read(b)) != -1) { if (out.size() + n > limit) throw new IOException("文件過大"); out.write(b, 0, n); }
         return out.toByteArray();
     }
     private static String hex(byte[] bytes) {

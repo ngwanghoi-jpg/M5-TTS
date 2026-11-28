@@ -19,7 +19,7 @@ public final class Tokenizer {
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(file)))) {
             byte[] magic = new byte[5]; in.readFully(magic);
             if (!Arrays.equals(magic, "M5TK1".getBytes(StandardCharsets.US_ASCII)))
-                throw new IOException("不支持的分词文件");
+                throw new IOException("不支持的分詞文件");
             bos = in.readInt(); eos = in.readInt();
             // Spell out Unicode White_Space so desktop Java and Android ICU agree.
             String whitespace = "[\\t\\n\\x0B\\f\\r\\x{85}\\p{Z}]";
@@ -35,7 +35,7 @@ public final class Tokenizer {
                 merges.put(in.readInt(), in.readInt(), rank, in.readInt());
             int specialCount = bounded(in.readInt(), 1, 10000);
             for (int i = 0; i < specialCount; i++) specials.put(readString(in), in.readInt());
-            if (in.read() != -1) throw new IOException("分词文件包含多余数据");
+            if (in.read() != -1) throw new IOException("分詞文件包含多餘數據");
         }
     }
 
@@ -94,7 +94,7 @@ public final class Tokenizer {
     }
 
     private static int bounded(int value, int min, int max) throws IOException {
-        if (value < min || value > max) throw new IOException("分词文件尺寸错误"); return value;
+        if (value < min || value > max) throw new IOException("分詞文件尺寸錯誤"); return value;
     }
     private static String readString(DataInputStream in) throws IOException {
         byte[] data = new byte[bounded(in.readInt(), 0, 100000)]; in.readFully(data);

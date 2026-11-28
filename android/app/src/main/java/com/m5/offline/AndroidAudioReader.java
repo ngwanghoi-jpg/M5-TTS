@@ -17,9 +17,9 @@ final class AndroidAudioReader {
                 MediaFormat candidate = extractor.getTrackFormat(i); String mime = candidate.getString(MediaFormat.KEY_MIME);
                 if (mime != null && mime.startsWith("audio/")) { extractor.selectTrack(i); format = candidate; break; }
             }
-            if (format == null) throw new IOException("文件中没有音频，请选择 WAV、M4A 或 MP3 录音");
+            if (format == null) throw new IOException("文件中沒有音頻，請選擇 WAV、M4A 或 MP3 錄音");
             if (format.containsKey(MediaFormat.KEY_DURATION) && format.getLong(MediaFormat.KEY_DURATION) > 30500000L)
-                throw new IOException("参考录音需要为 1–30 秒");
+                throw new IOException("參考錄音需要為 1–30 秒");
             int rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE), channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
             int encoding = AudioFormat.ENCODING_PCM_16BIT;
             decoder = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME));
@@ -28,12 +28,12 @@ final class AndroidAudioReader {
             float[] samples = new float[65536]; int count = 0; MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
             while (!endedOutput) {
                 if (cancelled.get()) throw new InterruptedIOException("已取消新增音色");
-                if (System.nanoTime() > deadline) throw new IOException("读取录音超时，请换一段较短的 WAV 录音");
+                if (System.nanoTime() > deadline) throw new IOException("讀取錄音超時，請換一段較短的 WAV 錄音");
                 if (!endedInput) {
                     int index = decoder.dequeueInputBuffer(10000);
                     if (index >= 0) {
                         ByteBuffer buffer = decoder.getInputBuffer(index);
-                        if (buffer == null) throw new IOException("无法读取音频解码缓冲区");
+                        if (buffer == null) throw new IOException("無法讀取音頻解碼緩衝區");
                         buffer.clear(); int size = extractor.readSampleData(buffer, 0);
                         if (size < 0) { decoder.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); endedInput = true; }
                         else { decoder.queueInputBuffer(index, 0, size, Math.max(0, extractor.getSampleTime()), 0); extractor.advance(); }
@@ -46,15 +46,15 @@ final class AndroidAudioReader {
                     encoding = decoded.containsKey(MediaFormat.KEY_PCM_ENCODING) ? decoded.getInteger(MediaFormat.KEY_PCM_ENCODING) : AudioFormat.ENCODING_PCM_16BIT;
                 } else if (index >= 0) {
                     try {
-                        if (rate < 8000 || rate > 192000 || channels < 1 || channels > 8) throw new IOException("录音采样参数不支持");
+                        if (rate < 8000 || rate > 192000 || channels < 1 || channels > 8) throw new IOException("錄音採樣參數不支持");
                         int bytes = encoding == AudioFormat.ENCODING_PCM_FLOAT ? 4 : encoding == AudioFormat.ENCODING_PCM_16BIT ? 2 : 0;
-                        if (bytes == 0) throw new IOException("此录音编码暂不支持，请转换为 PCM WAV");
+                        if (bytes == 0) throw new IOException("此錄音編碼暫不支持，請轉換為 PCM WAV");
                         if (info.size > 0 && (info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) {
                             ByteBuffer buffer = decoder.getOutputBuffer(index);
-                            if (buffer == null || info.size % (channels * bytes) != 0) throw new IOException("录音解码数据不完整");
+                            if (buffer == null || info.size % (channels * bytes) != 0) throw new IOException("錄音解碼數據不完整");
                             buffer.position(info.offset); buffer.limit(info.offset + info.size); buffer.order(ByteOrder.LITTLE_ENDIAN);
                             int frames = info.size / (channels * bytes);
-                            if (count + frames > (long) rate * ReferenceAudio.MAX_SECONDS) throw new IOException("参考录音需要为 1–30 秒");
+                            if (count + frames > (long) rate * ReferenceAudio.MAX_SECONDS) throw new IOException("參考錄音需要為 1–30 秒");
                             if (count + frames > samples.length) samples = Arrays.copyOf(samples, Math.max(count + frames, samples.length * 2));
                             for (int frame = 0; frame < frames; frame++) {
                                 float sum = 0;
@@ -66,10 +66,10 @@ final class AndroidAudioReader {
                     } finally { decoder.releaseOutputBuffer(index, false); }
                 }
             }
-            if (count < rate) throw new IOException("参考录音需要为 1–30 秒");
+            if (count < rate) throw new IOException("參考錄音需要為 1–30 秒");
             return new ReferenceAudio.Samples(Arrays.copyOf(samples, count), rate);
         } catch (IllegalArgumentException | IllegalStateException e) {
-            throw new IOException("录音无法解码，请使用 WAV、M4A 或 MP3", e);
+            throw new IOException("錄音無法解碼，請使用 WAV、M4A 或 MP3", e);
         } finally {
             if (decoder != null) { try { decoder.stop(); } catch (IllegalStateException ignored) { } decoder.release(); }
             extractor.release();

@@ -66,11 +66,11 @@ public final class MainActivity extends Activity {
             return insets;
         });
         setContentView(scroll);
-        label(content, "M5 离线语音", 28, true);
-        label(content, "文字在手机上合成为语音 · 无需联网", 14, false);
+        label(content, "M5 離線語音", 28, true);
+        label(content, "文字在手機上合成為語音 · 無需聯網", 14, false);
         gap(content, 18);
-        importButton = button(content, "导入离线模型", v -> pickModel());
-        modelStatus = label(content, "首次使用，请导入下载的 .m5model 模型文件。", 13, false);
+        importButton = button(content, "導入離線模型", v -> pickModel());
+        modelStatus = label(content, "首次使用，請導入下載的 .m5model 模型文件。", 13, false);
         gap(content, 12); label(content, "音色", 15, true);
         voices = new Spinner(this); content.addView(voices);
         voices.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
@@ -79,20 +79,20 @@ public final class MainActivity extends Activity {
         });
         LinearLayout voiceActions = new LinearLayout(this); content.addView(voiceActions);
         addVoiceButton = button(voiceActions, "新增音色", v -> pickVoice(ADD_VOICE));
-        importVoiceButton = button(voiceActions, "导入音色包", v -> pickVoice(IMPORT_VOICE));
+        importVoiceButton = button(voiceActions, "導入音色包", v -> pickVoice(IMPORT_VOICE));
         LinearLayout voiceTools = new LinearLayout(this); content.addView(voiceTools);
-        exportVoiceButton = button(voiceTools, "导出音色", v -> exportVoice());
-        deleteVoiceButton = button(voiceTools, "删除音色", v -> deleteVoice());
-        label(content, "新增音色：选择 1–30 秒的单人录音，填写录音原文，在手机上离线创建。", 12, false);
+        exportVoiceButton = button(voiceTools, "導出音色", v -> exportVoice());
+        deleteVoiceButton = button(voiceTools, "刪除音色", v -> deleteVoice());
+        label(content, "新增音色：選擇 1–30 秒的單人錄音，填寫錄音原文，在手機上離線創建。", 12, false);
         label(content, "生成速度", 15, true);
         threads = new Spinner(this);
         threads.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
-            new String[]{"2 线程 · 较省电", "4 线程 · 默认", "8 线程 · 尝试更快"}));
+            new String[]{"2 線程 · 較省電", "4 線程 · 默認", "8 線程 · 嘗試更快"}));
         threads.setSelection(1); content.addView(threads);
-        gap(content, 12); label(content, "语言", 15, true);
+        gap(content, 12); label(content, "語言", 15, true);
         language = new Spinner(this);
         language.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
-            new String[]{"粤语", "英文", "粤语＋英文夹杂"}));
+            new String[]{"粵語", "英文", "粵語＋英文夾雜"}));
         language.setSelection(state == null ? 0 : state.getInt("language", 0)); content.addView(language);
         language.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(android.widget.AdapterView<?> p, View v, int i, long id) { updateTnPreview(); }
@@ -100,21 +100,21 @@ public final class MainActivity extends Activity {
         });
         label(content, "要合成的文字", 15, true);
         text = new EditText(this); text.setTextSize(17); text.setMinLines(4); text.setMaxLines(10);
-        text.setGravity(Gravity.TOP); text.setHint("输入粤语或英文，最多 2000 字");
+        text.setGravity(Gravity.TOP); text.setHint("輸入粵語或英文，最多 2000 字");
         text.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         text.setText(state == null ? "你好，我係隱智。" : state.getString("text", ""));
         content.addView(text, new LinearLayout.LayoutParams(-1, -2));
-        tnEnabled = new CheckBox(this); tnEnabled.setText("文本规范化 TN");
+        tnEnabled = new CheckBox(this); tnEnabled.setText("文本規範化 TN");
         tnEnabled.setChecked(state == null || state.getBoolean("tn", true)); content.addView(tnEnabled);
         numberMode = new Spinner(this);
         numberMode.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
-            new String[]{"数字读法 · 自动", "普通数字 · 按数值", "普通数字 · 逐位读"}));
+            new String[]{"數字讀法 · 自動", "普通數字 · 按數值", "普通數字 · 逐位讀"}));
         numberMode.setSelection(state == null ? 0 : state.getInt("number_mode", 0)); content.addView(numberMode);
-        label(content, "自动模式：普通数字按数值读，验证码和号码逐位读。日期、金额和单位使用对应读法。", 12, false);
-        tnPreview = label(content, "正在准备规范化预览…", 13, false); tnPreview.setMaxLines(5);
+        label(content, "自動模式：普通數字按數值讀，驗證碼和號碼逐位讀。日期、金額和單位使用對應讀法。", 12, false);
+        tnPreview = label(content, "正在準備規範化預覽…", 13, false); tnPreview.setMaxLines(5);
         tnPreview.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        tnPreview.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("实际合成文本")
-            .setMessage(normalizedPreview).setPositiveButton("关闭", null).show());
+        tnPreview.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("實際合成文本")
+            .setMessage(normalizedPreview).setPositiveButton("關閉", null).show());
         tnEnabled.setOnCheckedChangeListener((v, enabled) -> updateTnPreview());
         numberMode.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(android.widget.AdapterView<?> p, View v, int i, long id) { updateTnPreview(); }
@@ -125,10 +125,10 @@ public final class MainActivity extends Activity {
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
             @Override public void afterTextChanged(Editable value) { updateTnPreview(); }
         });
-        generateButton = button(content, "生成语音", v -> generate());
-        cancelButton = button(content, "停止", v -> { cancelled.set(true); updateStatus("正在停止，请稍候…"); });
+        generateButton = button(content, "生成語音", v -> generate());
+        cancelButton = button(content, "停止", v -> { cancelled.set(true); updateStatus("正在停止，請稍候…"); });
         progress = new ProgressBar(this); content.addView(progress);
-        status = label(content, "准备就绪", 15, false);
+        status = label(content, "準備就緒", 15, false);
         result = label(content, "", 14, false);
         LinearLayout actions = new LinearLayout(this); content.addView(actions);
         playButton = button(actions, "播放", v -> play());
@@ -137,11 +137,11 @@ public final class MainActivity extends Activity {
                 .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "m5-" + System.currentTimeMillis() + ".wav");
             startActivityForResult(intent, SAVE_AUDIO);
         });
-        button(content, "复制诊断信息", v -> {
-            ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("M5 诊断", diagnosticText()));
-            Toast.makeText(this, "已复制，可粘贴到聊天中反馈", Toast.LENGTH_SHORT).show();
+        button(content, "複製診斷信息", v -> {
+            ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("M5 診斷", diagnosticText()));
+            Toast.makeText(this, "已複製，可粘貼到聊天中反饋", Toast.LENGTH_SHORT).show();
         });
-        label(content, "生成时请保持此页打开。首次生成需要加载模型，请耐心等待。", 12, false);
+        label(content, "生成時請保持此頁打開。首次生成需要加載模型，請耐心等待。", 12, false);
         populateVoices(); setBusy(false);
         try {
             diagnostics.put("app_version", BuildConfig.VERSION_NAME); diagnostics.put("device", Build.MANUFACTURER + " " + Build.MODEL);
@@ -164,7 +164,7 @@ public final class MainActivity extends Activity {
         if (normalizer == null || tnPreview == null) return;
         try {
             normalizedPreview = normalizer.normalize(text.getText().toString(), tnEnabled.isChecked(), numberMode(), selectedLang(), selectedAccent()).text;
-            tnPreview.setText("实际合成文本（点击查看全文）：\n" + normalizedPreview);
+            tnPreview.setText("實際合成文本（點擊查看全文）：\n" + normalizedPreview);
         } catch (IllegalArgumentException e) { normalizedPreview = ""; tnPreview.setText(e.getMessage()); }
     }
 
@@ -178,9 +178,9 @@ public final class MainActivity extends Activity {
             voiceEntries = VoiceStore.load(modelRoot, voiceRoot);
             int custom = 0;
             for (VoiceStore.Entry entry : voiceEntries) { names.add(entry.toString()); if (entry.custom()) custom++; }
-            modelStatus.setText("模型已导入 · " + (names.size() - custom) + " 个内置音色 · " + custom + " 个自定义音色 · 完全离线");
+            modelStatus.setText("模型已導入 · " + (names.size() - custom) + " 個內置音色 · " + custom + " 個自定義音色 · 完全離線");
         } catch (Exception e) {
-            names.add("请先导入模型"); modelStatus.setText("首次使用，请导入下载的 .m5model 模型文件。");
+            names.add("請先導入模型"); modelStatus.setText("首次使用，請導入下載的 .m5model 模型文件。");
         }
         voices.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, names));
         if (selected != null) for (int i = 0; i < voiceEntries.size(); i++) if (voiceEntries.get(i).id.equals(selected)) { voices.setSelection(i); break; }
@@ -207,15 +207,15 @@ public final class MainActivity extends Activity {
     }
     private void voiceDialog(Uri uri) {
         LinearLayout fields = new LinearLayout(this); fields.setOrientation(LinearLayout.VERTICAL); fields.setPadding(dp(20), dp(8), dp(20), dp(8));
-        label(fields, "音色名称", 15, true);
-        EditText name = new EditText(this); name.setSingleLine(true); name.setHint("例如：我的声音"); fields.addView(name);
-        label(fields, "录音中说的原文", 15, true);
+        label(fields, "音色名稱", 15, true);
+        EditText name = new EditText(this); name.setSingleLine(true); name.setHint("例如：我的聲音"); fields.addView(name);
+        label(fields, "錄音中説的原文", 15, true);
         EditText transcript = new EditText(this); transcript.setMinLines(3); transcript.setGravity(Gravity.TOP);
-        transcript.setHint("准确填写录音原文，不是要合成的新文字");
+        transcript.setHint("準確填寫錄音原文，不是要合成的新文字");
         transcript.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE); fields.addView(transcript);
-        label(fields, "选择清晰、无背景音乐的单人录音。创建完成后即可离线使用，原模型无需重新导入。", 13, false);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("从录音新增音色").setView(fields)
-            .setNegativeButton("取消", null).setPositiveButton("离线创建", null).create();
+        label(fields, "選擇清晰、無背景音樂的單人錄音。創建完成後即可離線使用，原模型無需重新導入。", 13, false);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("從錄音新增音色").setView(fields)
+            .setNegativeButton("取消", null).setPositiveButton("離線創建", null).create();
         dialog.setOnShowListener(v -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
             final String label = name.getText().toString().trim(), words = transcript.getText().toString().trim();
             try { VoiceStore.validateLabel(label, words); }
@@ -228,19 +228,19 @@ public final class MainActivity extends Activity {
         begin(); worker.execute(() -> {
             File temporary = new File(getCacheDir(), "m5-reference.audio");
             try {
-                closeEngine(); System.gc(); updateStatus("正在读取参考录音…");
+                closeEngine(); System.gc(); updateStatus("正在讀取參考錄音…");
                 String identity = voiceIdentity();
-                if (!VoiceEncoder.SHA256.equals(identity)) throw new IOException("当前模型与内置音色编码器不兼容");
+                if (!VoiceEncoder.SHA256.equals(identity)) throw new IOException("當前模型與內置音色編碼器不兼容");
                 try (InputStream in = getContentResolver().openInputStream(uri); OutputStream out = new FileOutputStream(temporary)) {
-                    if (in == null) throw new IOException("无法读取参考录音");
+                    if (in == null) throw new IOException("無法讀取參考錄音");
                     byte[] block = new byte[65536]; int count = 0, n;
                     while ((n = in.read(block)) != -1) {
                         if (cancelled.get()) throw new InterruptedIOException("已取消新增音色");
-                        count += n; if (count > ReferenceAudio.MAX_FILE_BYTES) throw new IOException("参考录音文件不能超过 20 MB");
+                        count += n; if (count > ReferenceAudio.MAX_FILE_BYTES) throw new IOException("參考錄音文件不能超過 20 MB");
                         out.write(block, 0, n);
                     }
                 }
-                updateStatus("正在解码并处理参考录音…");
+                updateStatus("正在解碼並處理參考錄音…");
                 ReferenceAudio.Samples decoded = AndroidAudioReader.read(temporary, cancelled);
                 float[] audio = ReferenceAudio.prepare(decoded, cancelled);
                 synchronized (diagnostics) {
@@ -252,18 +252,18 @@ public final class MainActivity extends Activity {
                 if (cancelled.get()) throw new InterruptedIOException("已取消新增音色");
                 File stored = VoiceStore.save(voiceRoot, document, identity);
                 synchronized (diagnostics) { diagnostics.put("voice_frames", codes.length); diagnostics.put("voice_operation", "created_offline"); }
-                ui(() -> { populateVoices(stored.getName()); status.setText("音色已新增并选中，可以生成语音。原模型无需重新导入。"); });
+                ui(() -> { populateVoices(stored.getName()); status.setText("音色已新增並選中，可以生成語音。原模型無需重新導入。"); });
             } catch (Exception | OutOfMemoryError e) { failure(e); }
             finally { try { Files.deleteIfExists(temporary.toPath()); } catch (IOException ignored) { } System.gc(); finishWork(); }
         });
     }
     private File encoderFile() throws Exception {
         File directory = new File(getFilesDir(), "m5-voice-tools");
-        if (!directory.isDirectory() && !directory.mkdirs()) throw new IOException("无法创建音色工具目录");
+        if (!directory.isDirectory() && !directory.mkdirs()) throw new IOException("無法創建音色工具目錄");
         File file = new File(directory, "encoder-" + VoiceEncoder.SHA256 + ".onnx");
         if (file.isFile() && file.length() == VoiceEncoder.MODEL_BYTES) return file;
         File temporary = new File(directory, "encoder.part");
-        updateStatus("首次使用：正在准备离线音色工具…");
+        updateStatus("首次使用：正在準備離線音色工具…");
         MessageDigest digest = MessageDigest.getInstance("SHA-256"); long count = 0;
         try {
             try (InputStream in = getAssets().open("voice-tools/codec_encoder.onnx"); OutputStream out = new FileOutputStream(temporary)) {
@@ -274,7 +274,7 @@ public final class MainActivity extends Activity {
                 }
             }
             StringBuilder hash = new StringBuilder(); for (byte b : digest.digest()) hash.append(String.format(Locale.ROOT, "%02x", b & 255));
-            if (count != VoiceEncoder.MODEL_BYTES || !VoiceEncoder.SHA256.equals(hash.toString())) throw new IOException("离线音色工具校验失败，请重新安装 APK");
+            if (count != VoiceEncoder.MODEL_BYTES || !VoiceEncoder.SHA256.equals(hash.toString())) throw new IOException("離線音色工具校驗失敗，請重新安裝 APK");
             Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
             return file;
         } finally { Files.deleteIfExists(temporary.toPath()); }
@@ -282,10 +282,10 @@ public final class MainActivity extends Activity {
     private void importVoice(Uri uri) {
         begin(); worker.execute(() -> {
             try (InputStream in = getContentResolver().openInputStream(uri)) {
-                updateStatus("正在导入音色包…"); byte[] bytes = VoiceStore.read(in);
-                if (cancelled.get()) throw new InterruptedIOException("已取消导入音色");
+                updateStatus("正在導入音色包…"); byte[] bytes = VoiceStore.read(in);
+                if (cancelled.get()) throw new InterruptedIOException("已取消導入音色");
                 File file = VoiceStore.save(voiceRoot, bytes, voiceIdentity());
-                ui(() -> { populateVoices(file.getName()); status.setText("音色包已导入并选中。"); });
+                ui(() -> { populateVoices(file.getName()); status.setText("音色包已導入並選中。"); });
             } catch (Exception e) { failure(e); } finally { finishWork(); }
         });
     }
@@ -300,10 +300,10 @@ public final class MainActivity extends Activity {
     }
     private void deleteVoice() {
         VoiceStore.Entry entry = selectedVoice(); if (entry == null || !entry.custom()) return;
-        new AlertDialog.Builder(this).setTitle("删除音色").setMessage("删除“" + entry.voice.name + "”？")
-            .setNegativeButton("取消", null).setPositiveButton("删除", (d, w) -> {
+        new AlertDialog.Builder(this).setTitle("刪除音色").setMessage("刪除“" + entry.voice.name + "”？")
+            .setNegativeButton("取消", null).setPositiveButton("刪除", (d, w) -> {
                 begin(); worker.execute(() -> {
-                    try { Files.delete(entry.file.toPath()); ui(() -> { populateVoices(); status.setText("音色已删除。"); }); }
+                    try { Files.delete(entry.file.toPath()); ui(() -> { populateVoices(); status.setText("音色已刪除。"); }); }
                     catch (IOException e) { failure(e); } finally { finishWork(); }
                 });
             }).show();
@@ -320,10 +320,10 @@ public final class MainActivity extends Activity {
         else if (request == IMPORT_VOICE) { importVoice(uri); }
         else if (request == EXPORT_VOICE) {
             final byte[] bytes = pendingVoiceExport; pendingVoiceExport = null;
-            if (bytes == null) { status.setText("请重新选择音色后导出。"); return; }
+            if (bytes == null) { status.setText("請重新選擇音色後導出。"); return; }
             begin(); worker.execute(() -> {
                 try (OutputStream out = getContentResolver().openOutputStream(uri)) {
-                    if (out == null) throw new IOException("无法保存音色包"); out.write(bytes); updateStatus("音色包已导出。");
+                    if (out == null) throw new IOException("無法保存音色包"); out.write(bytes); updateStatus("音色包已導出。");
                 } catch (Exception e) { failure(e); } finally { finishWork(); }
             });
         } else if (request == IMPORT_MODEL) {
@@ -331,7 +331,7 @@ public final class MainActivity extends Activity {
             worker.execute(() -> {
                 File temporary = new File(getCacheDir(), "m5-import.zip");
                 try {
-                    closeEngine(); System.gc(); updateStatus("正在读取模型包…");
+                    closeEngine(); System.gc(); updateStatus("正在讀取模型包…");
                     JSONObject source = describeModelSource(uri);
                     synchronized (diagnostics) {
                         diagnostics.remove("error"); diagnostics.remove("import_zip"); diagnostics.remove("import_sha256");
@@ -341,7 +341,7 @@ public final class MainActivity extends Activity {
                     long copied = 0, lastProgress = 0;
                     MessageDigest digest = MessageDigest.getInstance("SHA-256");
                     InputStream selected = getContentResolver().openInputStream(uri);
-                    if (selected == null) throw new IOException("无法读取选择的文件");
+                    if (selected == null) throw new IOException("無法讀取選擇的文件");
                     try (PushbackInputStream in = new PushbackInputStream(new BufferedInputStream(selected), ModelPackage.HEADER.length);
                             OutputStream out = new FileOutputStream(temporary)) {
                         copied = ModelPackage.unwrap(in);
@@ -349,14 +349,14 @@ public final class MainActivity extends Activity {
                         synchronized (diagnostics) { diagnostics.put("import_format", copied > 0 ? "m5model-v1" : "zip"); }
                         byte[] b = new byte[1048576]; int n;
                         while ((n = in.read(b)) != -1) {
-                            if (cancelled.get()) throw new InterruptedIOException("已取消导入");
+                            if (cancelled.get()) throw new InterruptedIOException("已取消導入");
                             copied += n;
-                            if (copied > 1700L * 1048576) throw new IOException("模型包过大，请选择配套文件");
+                            if (copied > 1700L * 1048576) throw new IOException("模型包過大，請選擇配套文件");
                             out.write(b, 0, n); digest.update(b, 0, n);
                             long now = System.nanoTime();
                             if (now - lastProgress > 250000000L) {
                                 synchronized (diagnostics) { diagnostics.put("import_copied_bytes", copied); }
-                                updateStatus("正在读取模型包… " + copied / 1048576 + " MiB"); lastProgress = now;
+                                updateStatus("正在讀取模型包… " + copied / 1048576 + " MiB"); lastProgress = now;
                             }
                         }
                     }
@@ -366,15 +366,15 @@ public final class MainActivity extends Activity {
                         diagnostics.put("import_copied_bytes", copied); diagnostics.put("import_sha256", hash.toString());
                         diagnostics.put("import_zip_bytes", temporary.length());
                     }
-                    if (copied == 0) throw new IOException("选中的模型包为空，请下载完成后重试");
+                    if (copied == 0) throw new IOException("選中的模型包為空，請下載完成後重試");
                     long reported = source.optLong("reported_bytes", -1);
                     if (reported > 0 && copied != reported)
-                        throw new IOException("文件读取不完整（读取 " + copied + " / " + reported + " 字节），请下载完成后重新选择模型包");
-                    updateStatus("模型包已读取 " + copied / 1048576 + " MiB，正在检查 ZIP…");
+                        throw new IOException("文件讀取不完整（讀取 " + copied + " / " + reported + " 字節），請下載完成後重新選擇模型包");
+                    updateStatus("模型包已讀取 " + copied / 1048576 + " MiB，正在檢查 ZIP…");
                     JSONObject archive = ModelInstaller.inspect(temporary);
                     synchronized (diagnostics) { diagnostics.put("import_zip", archive); }
                     ModelInstaller.install(temporary, getFilesDir(), cancelled, this::updateStatus);
-                    ui(() -> { populateVoices(); status.setText("模型导入完成，可以开始生成。"); });
+                    ui(() -> { populateVoices(); status.setText("模型導入完成，可以開始生成。"); });
                 } catch (Exception | OutOfMemoryError e) { failure(e); }
                 finally {
                     try { Files.deleteIfExists(temporary.toPath()); } catch (IOException ignored) { }
@@ -384,7 +384,7 @@ public final class MainActivity extends Activity {
         } else if (request == SAVE_AUDIO) {
             begin(); worker.execute(() -> {
                 try (InputStream in = new FileInputStream(audioFile); OutputStream out = getContentResolver().openOutputStream(uri)) {
-                    if (out == null) throw new IOException("无法保存到选择的位置");
+                    if (out == null) throw new IOException("無法保存到選擇的位置");
                     byte[] bytes = new byte[65536]; int n; while ((n = in.read(bytes)) != -1) out.write(bytes, 0, n);
                     updateStatus("WAV 已保存。");
                 } catch (Exception e) { failure(e); } finally { finishWork(); }
@@ -406,17 +406,17 @@ public final class MainActivity extends Activity {
     private void generate() {
         final String value = text.getText().toString();
         try { M5Engine.splitText(value); } catch (IllegalArgumentException e) { status.setText(e.getMessage()); return; }
-        if (normalizer == null) { status.setText("TN 规则未加载，请重新安装 APK。"); return; }
+        if (normalizer == null) { status.setText("TN 規則未加載，請重新安裝 APK。"); return; }
         final boolean useTn = tnEnabled.isChecked(); final String mode = numberMode();
         final String lang = selectedLang(); final String accent = selectedAccent();
         final long normalizeStart = System.nanoTime(); final TextNormalizer.Result prepared;
         try {
             prepared = normalizer.normalize(value, useTn, mode, lang, accent);
-            if (prepared.text.codePointCount(0, prepared.text.length()) > 2000) throw new IllegalArgumentException("TN 展开后超过 2000 字，请缩短文本。");
+            if (prepared.text.codePointCount(0, prepared.text.length()) > 2000) throw new IllegalArgumentException("TN 展開後超過 2000 字，請縮短文本。");
         } catch (IllegalArgumentException e) { status.setText(e.getMessage()); return; }
         final double normalizeMs = (System.nanoTime() - normalizeStart) / 1e6;
         final VoiceStore.Entry voice = selectedVoice();
-        if (voice == null) { status.setText("请先导入模型并选择音色。"); return; }
+        if (voice == null) { status.setText("請先導入模型並選擇音色。"); return; }
         final int threadCount = new int[]{2,4,8}[threads.getSelectedItemPosition()];
         releasePlayer(); begin(); result.setText("");
         worker.execute(() -> {
@@ -437,7 +437,7 @@ public final class MainActivity extends Activity {
                     diagnostics.put("rtf", synthesis.elapsedSeconds / synthesis.audioSeconds); diagnostics.put("segments", synthesis.segments);
                 }
                 ui(() -> {
-                    result.setText(String.format(Locale.CHINA, "语音 %.1f 秒 · 合成耗时 %.1f 秒", synthesis.audioSeconds, synthesis.elapsedSeconds));
+                    result.setText(String.format(Locale.CHINA, "語音 %.1f 秒 · 合成耗時 %.1f 秒", synthesis.audioSeconds, synthesis.elapsedSeconds));
                     status.setText("生成完成，可以播放或保存。");
                 });
             } catch (Exception | OutOfMemoryError e) { failure(e); closeEngine(); System.gc(); }
@@ -448,7 +448,7 @@ public final class MainActivity extends Activity {
         releasePlayer();
         try {
             player = new MediaPlayer(); player.setDataSource(audioFile.getPath()); player.prepare(); player.start();
-            player.setOnCompletionListener(p -> { releasePlayer(); status.setText("播放结束。"); });
+            player.setOnCompletionListener(p -> { releasePlayer(); status.setText("播放結束。"); });
             status.setText("正在播放…");
         } catch (IOException e) { failure(e); }
     }
@@ -481,10 +481,10 @@ public final class MainActivity extends Activity {
         StringWriter trace = new StringWriter(); e.printStackTrace(new PrintWriter(trace));
         synchronized (diagnostics) { try { diagnostics.put("error", trace.toString()); } catch (JSONException ignored) { } }
         android.util.Log.e("M5Offline", "Operation failed", e);
-        String message = e instanceof OutOfMemoryError ? "内存不足，请关闭其他应用后重试。" : e.getMessage();
+        String message = e instanceof OutOfMemoryError ? "內存不足，請關閉其他應用後重試。" : e.getMessage();
         if (message == null || message.isEmpty()) message = e.getClass().getSimpleName();
         final String shown = message;
-        ui(() -> status.setText(shown + (e instanceof InterruptedIOException ? "" : "\n可点击“复制诊断信息”反馈。")));
+        ui(() -> status.setText(shown + (e instanceof InterruptedIOException ? "" : "\n可點擊“複製診斷信息”反饋。")));
     }
     private String diagnosticText() { synchronized (diagnostics) { try { return diagnostics.toString(2); } catch (JSONException e) { return diagnostics.toString(); } } }
     private void ui(Runnable runnable) { runOnUiThread(() -> { if (!destroyed) runnable.run(); }); }

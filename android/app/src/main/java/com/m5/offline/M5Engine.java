@@ -19,15 +19,15 @@ public final class M5Engine implements AutoCloseable {
             name = json.getString("name"); referenceText = json.getString("reference_text");
             JSONArray rows = json.getJSONArray("codes");
             if (rows.length() < 1 || rows.length() > 1000 || referenceText.trim().isEmpty())
-                throw new JSONException("参考音色数据无效");
+                throw new JSONException("參考音色數據無效");
             codes = new long[rows.length()][16];
             for (int i = 0; i < codes.length; i++) {
                 JSONArray row = rows.getJSONArray(i);
-                if (row.length() != 16) throw new JSONException("参考音色码本数量错误");
+                if (row.length() != 16) throw new JSONException("參考音色碼本數量錯誤");
                 for (int j = 0; j < 16; j++) {
                     Object raw = row.get(j); long v = row.getLong(j);
                     if (!(raw instanceof Number) || ((Number) raw).doubleValue() != v || v < 0 || v > 2047)
-                        throw new JSONException("参考音色 token 错误");
+                        throw new JSONException("參考音色 token 錯誤");
                     codes[i][j] = v;
                 }
             }
@@ -48,7 +48,7 @@ public final class M5Engine implements AutoCloseable {
     private final List<Voice> voices = new ArrayList<>();
 
     public M5Engine(File root, int threads, Progress progress) throws Exception {
-        if (threads < 1 || threads > 8) throw new IllegalArgumentException("线程数需要为 1–8");
+        if (threads < 1 || threads > 8) throw new IllegalArgumentException("線程數需要為 1–8");
         try {
             meta = json(new File(root, "manifest.json")); codecMeta = json(new File(root, "codec_cached.json"));
             if (!"m5-llama-rq16-qwen3-12hz".equals(meta.getString("architecture")) ||
@@ -57,25 +57,25 @@ public final class M5Engine implements AutoCloseable {
                 meta.getInt("sample_rate") != 24000 || meta.getInt("hop_length") != 1920 ||
                 meta.getInt("audio_vocab") != 2051 || codecMeta.getInt("layers") != 8 ||
                 codecMeta.getInt("kv_heads") != 16 || codecMeta.getInt("head_dim") != 64)
-                throw new IOException("模型架构与此版本应用不兼容");
-            progress.update("正在加载文本分词器…"); tokenizer = new Tokenizer(new File(root, "tokenizer.bin"));
+                throw new IOException("模型架構與此版本應用不兼容");
+            progress.update("正在加載文本分詞器…"); tokenizer = new Tokenizer(new File(root, "tokenizer.bin"));
             textEmbedding = new NpyMatrix(new File(root, "text_embeddings.npy"));
             audioEmbedding = new NpyMatrix(new File(root, "audio_embeddings.npy"));
             if (textEmbedding.columns != 512 || textEmbedding.rows != 129992 ||
                 audioEmbedding.columns != 512 || audioEmbedding.rows != 16 * 2051)
-                throw new IOException("Embedding 维度与模型不匹配");
+                throw new IOException("Embedding 維度與模型不匹配");
             JSONArray list = json(new File(root, "voices.json")).getJSONArray("voices");
             for (int i = 0; i < list.length(); i++) voices.add(new Voice(list.getJSONObject(i)));
-            if (voices.isEmpty()) throw new IOException("模型包没有音色");
+            if (voices.isEmpty()) throw new IOException("模型包沒有音色");
             try (OrtSession.SessionOptions options = new OrtSession.SessionOptions()) {
                 options.setIntraOpNumThreads(threads); options.setInterOpNumThreads(1);
                 options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
                 options.addConfigEntry("session.intra_op.allow_spinning", "0");
                 options.addConfigEntry("session.inter_op.allow_spinning", "0");
-                progress.update("正在加载语音生成模型…");
+                progress.update("正在加載語音生成模型…");
                 backbone = env.createSession(new File(root, "backbone.onnx").getPath(), options);
                 depth = env.createSession(new File(root, "depth_frame.onnx").getPath(), options);
-                progress.update("正在加载声音解码器…");
+                progress.update("正在加載聲音解碼器…");
                 codec = env.createSession(new File(root, "codec_decoder_cached.onnx").getPath(), options);
             }
         } catch (Exception | OutOfMemoryError e) { close(); throw e; }
@@ -91,8 +91,8 @@ public final class M5Engine implements AutoCloseable {
         for (String token : new String[]{"<|caption_begin|>", "<|caption_end|>", "<|accent_begin|>",
             "<|accent_end|>", "<|speaker_start|>", "<|speaker_end|>", "<|lang_begin|>", "<|lang_end|>"})
             if (combined.contains(token) || (lang != null && lang.contains(token)) || (accent != null && accent.contains(token)))
-                throw new IllegalArgumentException("文本包含保留的控制标记");
-        if (lang == null || lang.trim().isEmpty()) throw new IllegalArgumentException("语言不能为空");
+                throw new IllegalArgumentException("文本包含保留的控制標記");
+        if (lang == null || lang.trim().isEmpty()) throw new IllegalArgumentException("語言不能為空");
         String accentText = accent == null ? "" : accent.trim();
         if (accentText.equalsIgnoreCase("none") || accentText.equalsIgnoreCase("null")) accentText = "";
         return "<|caption_begin|><|caption_end|><|accent_begin|>" + accentText + "<|accent_end|>" +
@@ -101,7 +101,7 @@ public final class M5Engine implements AutoCloseable {
 
     public Synthesis synthesize(String text, String lang, String accent, int voiceIndex, long seed, File output,
                                 AtomicBoolean cancelled, Progress progress) throws Exception {
-        if (voiceIndex < 0 || voiceIndex >= voices.size()) throw new IllegalArgumentException("请选择音色");
+        if (voiceIndex < 0 || voiceIndex >= voices.size()) throw new IllegalArgumentException("請選擇音色");
         return synthesize(text, lang, accent, voices.get(voiceIndex), seed, output, cancelled, progress);
     }
     public Synthesis synthesize(String text, String lang, String accent, Voice voice, long seed, File output,
@@ -115,12 +115,12 @@ public final class M5Engine implements AutoCloseable {
 
     public Synthesis synthesize(String text, String lang, String accent, int voiceIndex, File output, AtomicBoolean cancelled,
                                 Progress progress, NoiseSource noiseSource) throws Exception {
-        if (voiceIndex < 0 || voiceIndex >= voices.size()) throw new IllegalArgumentException("请选择音色");
+        if (voiceIndex < 0 || voiceIndex >= voices.size()) throw new IllegalArgumentException("請選擇音色");
         return synthesize(text, lang, accent, voices.get(voiceIndex), output, cancelled, progress, noiseSource);
     }
     public Synthesis synthesize(String text, String lang, String accent, Voice voice, File output, AtomicBoolean cancelled,
                                 Progress progress, NoiseSource noiseSource) throws Exception {
-        if (voice == null) throw new IllegalArgumentException("请选择音色");
+        if (voice == null) throw new IllegalArgumentException("請選擇音色");
         List<String> segments = splitText(text);
         long start = System.nanoTime(); double duration;
         boolean success = false;
@@ -130,11 +130,11 @@ public final class M5Engine implements AutoCloseable {
                 final String prefix = "第 " + (i + 1) + "/" + segments.size() + " 段：";
                 long[][] generated = generate(segments.get(i), lang, accent, voice, cancelled,
                     message -> progress.update(prefix + message), noiseSource);
-                progress.update(prefix + "正在转换成声音…");
+                progress.update(prefix + "正在轉換成聲音…");
                 decode(voice.codes, generated, wav, cancelled);
             }
             duration = wav.duration();
-            if (duration <= 0) throw new IOException("模型没有生成有效音频");
+            if (duration <= 0) throw new IOException("模型沒有生成有效音頻");
             success = true;
         } finally { if (!success) Files.deleteIfExists(output.toPath()); }
         return new Synthesis((System.nanoTime() - start) / 1e9, duration, segments.size());
@@ -144,7 +144,7 @@ public final class M5Engine implements AutoCloseable {
                               Progress progress, NoiseSource source) throws Exception {
         long[] ids = tokenizer.encode(conditioned(voice.referenceText, text, lang, accent));
         int maxFrames = 500, length = ids.length + voice.codes.length;
-        if (length + maxFrames > meta.getInt("max_sequence")) throw new IOException("文本或参考音色过长，请缩短后重试");
+        if (length + maxFrames > meta.getInt("max_sequence")) throw new IOException("文本或參考音色過長，請縮短後重試");
         FloatBuffer prefix = floats(length * 512);
         for (long id : ids) textEmbedding.copyRow((int) id, prefix);
         for (long[] row : voice.codes) {
@@ -183,13 +183,13 @@ public final class M5Engine implements AutoCloseable {
                 long[] frame = new long[16]; boolean eos = true;
                 for (int j = 0; j < 16; j++) { long v = codes.get(j); eos &= v == 0; frame[j] = Math.max(0, Math.min(2047, v - 1)); }
                 if (eos) {
-                    if (generated.isEmpty()) throw new IOException("模型提前结束，没有生成语音");
+                    if (generated.isEmpty()) throw new IOException("模型提前結束，沒有生成語音");
                     return generated.toArray(new long[0][]);
                 }
                 generated.add(frame);
-                if (step % 8 == 0) progress.update(String.format(Locale.CHINA, "已生成 %.1f 秒语音", generated.size() * 0.08));
+                if (step % 8 == 0) progress.update(String.format(Locale.CHINA, "已生成 %.1f 秒語音", generated.size() * 0.08));
             }
-            throw new IOException("此段超过 40 秒生成上限，请缩短文本后重试");
+            throw new IOException("此段超過 40 秒生成上限，請縮短文本後重試");
         } finally {
             if (previousBackbone != null) previousBackbone.close();
             if (previousDepth != null) previousDepth.close();
@@ -208,7 +208,7 @@ public final class M5Engine implements AutoCloseable {
                 int count = Math.max(0, Math.min(remaining, pcm.remaining()));
                 wav.append(pcm, count); remaining -= count;
             }
-            if (remaining > 0) throw new IOException("声音解码器返回的长度不足");
+            if (remaining > 0) throw new IOException("聲音解碼器返回的長度不足");
         }
     }
 
@@ -246,8 +246,8 @@ public final class M5Engine implements AutoCloseable {
     }
 
     private static OnnxTensor tensor(OrtSession.Result result, String name) throws IOException {
-        OnnxValue value = result.get(name).orElseThrow(() -> new IOException("模型缺少输出：" + name));
-        if (!(value instanceof OnnxTensor)) throw new IOException("模型输出类型错误：" + name);
+        OnnxValue value = result.get(name).orElseThrow(() -> new IOException("模型缺少輸出：" + name));
+        if (!(value instanceof OnnxTensor)) throw new IOException("模型輸出類型錯誤：" + name);
         return (OnnxTensor) value;
     }
     private static FloatBuffer floats(int count) { return ByteBuffer.allocateDirect(count * 4).order(ByteOrder.nativeOrder()).asFloatBuffer(); }
@@ -263,8 +263,8 @@ public final class M5Engine implements AutoCloseable {
         if (cancelled.get() || Thread.currentThread().isInterrupted()) throw new InterruptedIOException("已停止生成");
     }
     public static List<String> splitText(String text) {
-        if (text == null || text.trim().isEmpty()) throw new IllegalArgumentException("请输入要合成的文字");
-        if (text.codePointCount(0, text.length()) > 2000) throw new IllegalArgumentException("一次最多输入 2000 字");
+        if (text == null || text.trim().isEmpty()) throw new IllegalArgumentException("請輸入要合成的文字");
+        if (text.codePointCount(0, text.length()) > 2000) throw new IllegalArgumentException("一次最多輸入 2000 字");
         List<String> result = new ArrayList<>(); StringBuilder part = new StringBuilder(); int count = 0;
         for (int offset = 0; offset < text.length();) {
             int cp = text.codePointAt(offset); offset += Character.charCount(cp); part.appendCodePoint(cp); count++;
@@ -273,7 +273,7 @@ public final class M5Engine implements AutoCloseable {
             }
         }
         if (!part.toString().trim().isEmpty()) result.add(part.toString().trim());
-        if (result.isEmpty()) throw new IllegalArgumentException("请输入有效文字"); return result;
+        if (result.isEmpty()) throw new IllegalArgumentException("請輸入有效文字"); return result;
     }
     public void close() {
         for (OrtSession session : new OrtSession[]{codec, depth, backbone})

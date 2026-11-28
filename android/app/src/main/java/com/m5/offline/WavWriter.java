@@ -11,7 +11,7 @@ final class WavWriter implements AutoCloseable {
         byte[] bytes = new byte[length * 2];
         for (int i = 0; i < length; i++) {
             float value = pcm.get(i);
-            if (!Float.isFinite(value)) throw new IOException("生成音频出现无效数值");
+            if (!Float.isFinite(value)) throw new IOException("生成音頻出現無效數值");
             int sample = (int) Math.floor(Math.max(-1, Math.min(32767.0 / 32768, value)) * 32768.0);
             bytes[i * 2] = (byte) sample; bytes[i * 2 + 1] = (byte) (sample >> 8);
         }

@@ -18,6 +18,6 @@ final class ModelPackage {
             in.unread(prefix, 0, count);
             return 0;
         }
-        throw new IOException("请选择下载的 .m5model 模型文件或原始 ZIP，不要选择解压后的文件");
+        throw new IOException("請選擇下載的 .m5model 模型文件或原始 ZIP，不要選擇解壓後的文件");
     }
 }

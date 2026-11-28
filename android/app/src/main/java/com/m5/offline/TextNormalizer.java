@@ -33,14 +33,14 @@ public final class TextNormalizer {
     }
     public TextNormalizer(InputStream in) throws IOException, JSONException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream(); byte[] block = new byte[8192]; int count;
-        while ((count = in.read(block)) != -1) { if (bytes.size() + count > 512*1024) throw new IOException("TN 规则文件过大"); bytes.write(block, 0, count); }
+        while ((count = in.read(block)) != -1) { if (bytes.size() + count > 512*1024) throw new IOException("TN 規則文件過大"); bytes.write(block, 0, count); }
         JSONObject data = new JSONObject(new String(bytes.toByteArray(), StandardCharsets.UTF_8));
         version = data.getString("version"); units = data.getJSONObject("units");
         JSONArray rows = data.getJSONArray("rules"); for (int i=0; i<rows.length(); i++) rules.add(new Rule(rows.getJSONObject(i)));
     }
     public Result normalize(String input, boolean enabled, String mode, String language, String accent) {
-        if (input == null || input.codePointCount(0, input.length()) > 8000) throw new IllegalArgumentException("TN 输入文本无效或过长");
-        if (!Arrays.asList("auto", "cardinal", "digits").contains(mode) || !Arrays.asList("Chinese", "English").contains(language) || !validAccent(accent, language)) throw new IllegalArgumentException("TN 参数无效");
+        if (input == null || input.codePointCount(0, input.length()) > 8000) throw new IllegalArgumentException("TN 輸入文本無效或過長");
+        if (!Arrays.asList("auto", "cardinal", "digits").contains(mode) || !Arrays.asList("Chinese", "English").contains(language) || !validAccent(accent, language)) throw new IllegalArgumentException("TN 參數無效");
         if (!enabled) return new Result(input, input, version);
         boolean english = language.equals("English"); StringBuilder folded = new StringBuilder();
         for (int i=0; i<input.length(); i++) {
@@ -178,7 +178,9 @@ public final class TextNormalizer {
                 return out+"分"+(second==null?"":cardinal(String.valueOf(second),false)+"秒");
             }
             case "phone": {
-                List<String> parts=new ArrayList<>(); for(String part:m.group(1).split("-"))parts.add(digits(part.replace(" ",""),english));
+                // group(1) may contain "+1" and "-" or " " separators (NA numbers);
+                // strip "+" then split on any separator so each chunk is read digit by digit.
+                List<String> parts=new ArrayList<>(); for(String part:m.group(1).replace("+","").split("[- ]+")) if(!part.isEmpty()) parts.add(digits(part,english));
                 return String.join(english?" ":"，",parts);
             }
             case "context_digits": {

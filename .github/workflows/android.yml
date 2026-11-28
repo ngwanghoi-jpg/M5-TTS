@@ -1,0 +1,45 @@
+name: Android APK
+
+on:
+  push:
+    branches: ["**"]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      # The demo app's preBuild copies android/models/codec_encoder.onnx into
+      # assets and verifies its SHA256 (ae036495...). The file is not in git
+      # (190MB); fetch the identical bytes from the published ONNX bundle.
+      - name: Fetch voice encoder (hash-pinned)
+        run: |
+          mkdir -p android/models
+          curl -L -o android/models/codec_encoder.onnx \
+            https://huggingface.co/ASLP-lab/M5-TTS-50M-ONNX/resolve/main/codec_encoder.onnx
+          echo "ae0364957dd52df283e88baea8ea09d1f1f34b579cd53d2806b38290ebc03b57  android/models/codec_encoder.onnx" | sha256sum -c -
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: m5-offline-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 2

@@ -18,8 +18,17 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # NOTE: do NOT use android-actions/setup-android@v3 here. Its defaults
+      # (api 34 / build-tools 34.0.0) fight the preinstalled SDK (platform
+      # android-35 + build-tools 35.0.0), and it ends by running
+      # `sdkmanager tools` — the obsolete 'tools' package no longer exists,
+      # so the step fails (run #1, 2026-11-28). The ubuntu runner already
+      # ships the SDK this project needs; just verify it is present.
+      - name: Verify preinstalled Android SDK
+        run: |
+          test -d "$ANDROID_HOME/platforms/android-35" || { echo "android-35 platform missing"; exit 1; }
+          test -d "$ANDROID_HOME/build-tools/35.0.0" || { echo "build-tools 35.0.0 missing"; exit 1; }
+          echo "SDK OK: $ANDROID_HOME"
 
       # The demo app's preBuild copies android/models/codec_encoder.onnx into
       # assets and verifies its SHA256 (ae036495...). The file is not in git

@@ -85,35 +85,40 @@ public final class M5Engine implements AutoCloseable {
     public static JSONObject json(File path) throws IOException, JSONException {
         return new JSONObject(new String(Files.readAllBytes(path.toPath()), java.nio.charset.StandardCharsets.UTF_8));
     }
-    public static String conditioned(String reference, String text) {
+    /** Mirror Python format_conditioned_text: lang/accent become conditioning tokens. */
+    public static String conditioned(String reference, String text, String lang, String accent) {
         String combined = reference.trim() + text.trim();
         for (String token : new String[]{"<|caption_begin|>", "<|caption_end|>", "<|accent_begin|>",
             "<|accent_end|>", "<|speaker_start|>", "<|speaker_end|>", "<|lang_begin|>", "<|lang_end|>"})
-            if (combined.contains(token)) throw new IllegalArgumentException("文本包含保留的控制标记");
-        return "<|caption_begin|><|caption_end|><|accent_begin|><|accent_end|>" +
-            "<|speaker_start|>None<|speaker_end|><|lang_begin|>Chinese<|lang_end|>" + combined;
+            if (combined.contains(token) || (lang != null && lang.contains(token)) || (accent != null && accent.contains(token)))
+                throw new IllegalArgumentException("文本包含保留的控制标记");
+        if (lang == null || lang.trim().isEmpty()) throw new IllegalArgumentException("语言不能为空");
+        String accentText = accent == null ? "" : accent.trim();
+        if (accentText.equalsIgnoreCase("none") || accentText.equalsIgnoreCase("null")) accentText = "";
+        return "<|caption_begin|><|caption_end|><|accent_begin|>" + accentText + "<|accent_end|>" +
+            "<|speaker_start|>None<|speaker_end|><|lang_begin|>" + lang.trim() + "<|lang_end|>" + combined;
     }
 
-    public Synthesis synthesize(String text, int voiceIndex, long seed, File output,
+    public Synthesis synthesize(String text, String lang, String accent, int voiceIndex, long seed, File output,
                                 AtomicBoolean cancelled, Progress progress) throws Exception {
         if (voiceIndex < 0 || voiceIndex >= voices.size()) throw new IllegalArgumentException("请选择音色");
-        return synthesize(text, voices.get(voiceIndex), seed, output, cancelled, progress);
+        return synthesize(text, lang, accent, voices.get(voiceIndex), seed, output, cancelled, progress);
     }
-    public Synthesis synthesize(String text, Voice voice, long seed, File output,
+    public Synthesis synthesize(String text, String lang, String accent, Voice voice, long seed, File output,
                                 AtomicBoolean cancelled, Progress progress) throws Exception {
         Random random = new Random(seed);
-        return synthesize(text, voice, output, cancelled, progress, buffer -> {
+        return synthesize(text, lang, accent, voice, output, cancelled, progress, buffer -> {
             for (int i = 0; i < buffer.capacity(); i++)
                 buffer.put(i, Math.max((float) -Math.log(1.0 - random.nextDouble()), Float.MIN_NORMAL));
         });
     }
 
-    public Synthesis synthesize(String text, int voiceIndex, File output, AtomicBoolean cancelled,
+    public Synthesis synthesize(String text, String lang, String accent, int voiceIndex, File output, AtomicBoolean cancelled,
                                 Progress progress, NoiseSource noiseSource) throws Exception {
         if (voiceIndex < 0 || voiceIndex >= voices.size()) throw new IllegalArgumentException("请选择音色");
-        return synthesize(text, voices.get(voiceIndex), output, cancelled, progress, noiseSource);
+        return synthesize(text, lang, accent, voices.get(voiceIndex), output, cancelled, progress, noiseSource);
     }
-    public Synthesis synthesize(String text, Voice voice, File output, AtomicBoolean cancelled,
+    public Synthesis synthesize(String text, String lang, String accent, Voice voice, File output, AtomicBoolean cancelled,
                                 Progress progress, NoiseSource noiseSource) throws Exception {
         if (voice == null) throw new IllegalArgumentException("请选择音色");
         List<String> segments = splitText(text);
@@ -123,7 +128,7 @@ public final class M5Engine implements AutoCloseable {
             for (int i = 0; i < segments.size(); i++) {
                 check(cancelled);
                 final String prefix = "第 " + (i + 1) + "/" + segments.size() + " 段：";
-                long[][] generated = generate(segments.get(i), voice, cancelled,
+                long[][] generated = generate(segments.get(i), lang, accent, voice, cancelled,
                     message -> progress.update(prefix + message), noiseSource);
                 progress.update(prefix + "正在转换成声音…");
                 decode(voice.codes, generated, wav, cancelled);
@@ -135,9 +140,9 @@ public final class M5Engine implements AutoCloseable {
         return new Synthesis((System.nanoTime() - start) / 1e9, duration, segments.size());
     }
 
-    private long[][] generate(String text, Voice voice, AtomicBoolean cancelled,
+    private long[][] generate(String text, String lang, String accent, Voice voice, AtomicBoolean cancelled,
                               Progress progress, NoiseSource source) throws Exception {
-        long[] ids = tokenizer.encode(conditioned(voice.referenceText, text));
+        long[] ids = tokenizer.encode(conditioned(voice.referenceText, text, lang, accent));
         int maxFrames = 500, length = ids.length + voice.codes.length;
         if (length + maxFrames > meta.getInt("max_sequence")) throw new IOException("文本或参考音色过长，请缩短后重试");
         FloatBuffer prefix = floats(length * 512);

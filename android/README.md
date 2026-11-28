@@ -45,7 +45,7 @@ android/
 - 支持导入本地模型、选择参考音色、从参考录音和准确转写创建音色、停止任务和保存结果。
 - 输出 **24 kHz、单声道 PCM16 WAV**；默认 CPU FP32、4 线程，可选 1–8 线程。
 - 长文本按段生成，但**整个任务结束后才播放，不是流式播放**。输入上限 2000 字，每段最多 500 帧（约 40 秒）。
-- 当前固定 `lang="Chinese"`、`speaker=None`，口音和 caption 为空；**未提供 Python 版的 `speaker_id=1` 精品说话人入口，也未开放六语言/两方言选择**。
+- 语言可选：粤语（`lang="Chinese"` + `accent="yue"`，TN 后自动简转繁香港写法）、英文、粤英夹杂；`speaker=None`，caption 为空；未提供 Python 版的 `speaker_id=1` 精品说话人入口，也未开放其余语言/方言选择。
 - 这是单 `app` 模块示例工程，不是独立 AAR/Android SDK；没有自建 C++/JNI/CMake，native 推理库来自 ONNX Runtime AAR。
 
 ## 1. 构建环境

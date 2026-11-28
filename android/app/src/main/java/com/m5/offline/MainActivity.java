@@ -35,7 +35,7 @@ public final class MainActivity extends Activity {
     private TextNormalizer normalizer;
     private String normalizedPreview = "";
     private EditText text;
-    private Spinner voices, threads;
+    private Spinner voices, threads, language;
     private Button importButton, generateButton, cancelButton, playButton, saveButton;
     private Button addVoiceButton, importVoiceButton, exportVoiceButton, deleteVoiceButton;
     private List<VoiceStore.Entry> voiceEntries = new ArrayList<>();
@@ -89,11 +89,20 @@ public final class MainActivity extends Activity {
         threads.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
             new String[]{"2 线程 · 较省电", "4 线程 · 默认", "8 线程 · 尝试更快"}));
         threads.setSelection(1); content.addView(threads);
-        gap(content, 12); label(content, "要合成的文字", 15, true);
+        gap(content, 12); label(content, "语言", 15, true);
+        language = new Spinner(this);
+        language.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
+            new String[]{"粤语", "英文", "粤语＋英文夹杂"}));
+        language.setSelection(state == null ? 0 : state.getInt("language", 0)); content.addView(language);
+        language.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> p, View v, int i, long id) { updateTnPreview(); }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> p) { }
+        });
+        label(content, "要合成的文字", 15, true);
         text = new EditText(this); text.setTextSize(17); text.setMinLines(4); text.setMaxLines(10);
-        text.setGravity(Gravity.TOP); text.setHint("输入中文，最多 2000 字");
+        text.setGravity(Gravity.TOP); text.setHint("输入粤语或英文，最多 2000 字");
         text.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        text.setText(state == null ? "你好，这是在手机上运行的离线语音合成测试。" : state.getString("text", ""));
+        text.setText(state == null ? "你好，我係隱智。" : state.getString("text", ""));
         content.addView(text, new LinearLayout.LayoutParams(-1, -2));
         tnEnabled = new CheckBox(this); tnEnabled.setText("文本规范化 TN");
         tnEnabled.setChecked(state == null || state.getBoolean("tn", true)); content.addView(tnEnabled);
@@ -148,10 +157,13 @@ public final class MainActivity extends Activity {
     }
 
     private String numberMode() { return new String[]{"auto", "cardinal", "digits"}[numberMode.getSelectedItemPosition()]; }
+    /** 粤语：lang=Chinese + accent=yue；英文：lang=English；夹杂：粤语设定。 */
+    private String selectedLang() { return new String[]{"Chinese", "English", "Chinese"}[language.getSelectedItemPosition()]; }
+    private String selectedAccent() { return new String[]{"yue", null, "yue"}[language.getSelectedItemPosition()]; }
     private void updateTnPreview() {
         if (normalizer == null || tnPreview == null) return;
         try {
-            normalizedPreview = normalizer.normalize(text.getText().toString(), tnEnabled.isChecked(), numberMode(), "Chinese").text;
+            normalizedPreview = normalizer.normalize(text.getText().toString(), tnEnabled.isChecked(), numberMode(), selectedLang(), selectedAccent()).text;
             tnPreview.setText("实际合成文本（点击查看全文）：\n" + normalizedPreview);
         } catch (IllegalArgumentException e) { normalizedPreview = ""; tnPreview.setText(e.getMessage()); }
     }
@@ -396,9 +408,10 @@ public final class MainActivity extends Activity {
         try { M5Engine.splitText(value); } catch (IllegalArgumentException e) { status.setText(e.getMessage()); return; }
         if (normalizer == null) { status.setText("TN 规则未加载，请重新安装 APK。"); return; }
         final boolean useTn = tnEnabled.isChecked(); final String mode = numberMode();
+        final String lang = selectedLang(); final String accent = selectedAccent();
         final long normalizeStart = System.nanoTime(); final TextNormalizer.Result prepared;
         try {
-            prepared = normalizer.normalize(value, useTn, mode, "Chinese");
+            prepared = normalizer.normalize(value, useTn, mode, lang, accent);
             if (prepared.text.codePointCount(0, prepared.text.length()) > 2000) throw new IllegalArgumentException("TN 展开后超过 2000 字，请缩短文本。");
         } catch (IllegalArgumentException e) { status.setText(e.getMessage()); return; }
         final double normalizeMs = (System.nanoTime() - normalizeStart) / 1e6;
@@ -413,10 +426,11 @@ public final class MainActivity extends Activity {
                 synchronized (diagnostics) {
                     diagnostics.put("tn_enabled", useTn); diagnostics.put("tn_mode", mode); diagnostics.put("tn_changed", prepared.changed);
                     diagnostics.put("tn_version", prepared.version); diagnostics.put("tn_elapsed_ms", normalizeMs);
+                    diagnostics.put("lang", lang); diagnostics.put("accent", accent == null ? JSONObject.NULL : accent);
                 }
                 if (engine != null && loadedThreads != threadCount) { closeEngine(); System.gc(); }
                 if (engine == null) { engine = new M5Engine(modelRoot, threadCount, this::updateStatus); loadedThreads = threadCount; }
-                M5Engine.Synthesis synthesis = engine.synthesize(prepared.text, voice.voice, 1234, pending, cancelled, this::updateStatus);
+                M5Engine.Synthesis synthesis = engine.synthesize(prepared.text, lang, accent, voice.voice, 1234, pending, cancelled, this::updateStatus);
                 Files.move(pending.toPath(), audioFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 synchronized (diagnostics) {
                     diagnostics.put("elapsed_s", synthesis.elapsedSeconds); diagnostics.put("audio_s", synthesis.audioSeconds);
@@ -448,6 +462,7 @@ public final class MainActivity extends Activity {
     private void finishWork() { ui(() -> setBusy(false)); }
     private void setBusy(boolean value) {
         busy = value; importButton.setEnabled(!value); text.setEnabled(!value); voices.setEnabled(!value); threads.setEnabled(!value);
+        language.setEnabled(!value);
         tnEnabled.setEnabled(!value); numberMode.setEnabled(!value);
         updateVoiceButtons();
         generateButton.setEnabled(!value && new File(modelRoot, "bundle.json").isFile());
@@ -487,7 +502,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putString("text", text.getText().toString()); state.putBoolean("tn", tnEnabled.isChecked());
-        state.putInt("number_mode", numberMode.getSelectedItemPosition()); super.onSaveInstanceState(state);
+        state.putInt("number_mode", numberMode.getSelectedItemPosition()); state.putInt("language", language.getSelectedItemPosition()); super.onSaveInstanceState(state);
     }
     @Override protected void onDestroy() {
         destroyed = true; cancelled.set(true); releasePlayer(); worker.execute(this::closeEngine); worker.shutdown(); super.onDestroy();

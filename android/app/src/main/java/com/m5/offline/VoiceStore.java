@@ -72,7 +72,7 @@ final class VoiceStore {
     static void validateLabel(String name, String text) throws IOException {
         if (name.trim().isEmpty() || name.codePointCount(0, name.length()) > 40) throw new IOException("请输入音色名称，最多 40 字");
         if (text.trim().isEmpty() || text.codePointCount(0, text.length()) > 500) throw new IOException("请填写录音原文，最多 500 字");
-        try { M5Engine.conditioned(text, "测试"); } catch (IllegalArgumentException e) { throw new IOException(e.getMessage(), e); }
+        try { M5Engine.conditioned(text, "测试", "Chinese", null); } catch (IllegalArgumentException e) { throw new IOException(e.getMessage(), e); }
     }
     static JSONObject document(String name, String text, long[][] codes, String identity) throws JSONException, IOException {
         validateLabel(name, text);

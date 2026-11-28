@@ -38,9 +38,9 @@ public final class TextNormalizer {
         version = data.getString("version"); units = data.getJSONObject("units");
         JSONArray rows = data.getJSONArray("rules"); for (int i=0; i<rows.length(); i++) rules.add(new Rule(rows.getJSONObject(i)));
     }
-    public Result normalize(String input, boolean enabled, String mode, String language) {
+    public Result normalize(String input, boolean enabled, String mode, String language, String accent) {
         if (input == null || input.codePointCount(0, input.length()) > 8000) throw new IllegalArgumentException("TN 输入文本无效或过长");
-        if (!Arrays.asList("auto", "cardinal", "digits").contains(mode) || !Arrays.asList("Chinese", "English").contains(language)) throw new IllegalArgumentException("TN 参数无效");
+        if (!Arrays.asList("auto", "cardinal", "digits").contains(mode) || !Arrays.asList("Chinese", "English").contains(language) || !validAccent(accent, language)) throw new IllegalArgumentException("TN 参数无效");
         if (!enabled) return new Result(input, input, version);
         boolean english = language.equals("English"); StringBuilder folded = new StringBuilder();
         for (int i=0; i<input.length(); i++) {
@@ -66,7 +66,21 @@ public final class TextNormalizer {
         }
         StringBuilder result = new StringBuilder(); for (Part part : parts) result.append(part.text);
         String text = result.toString().replaceAll("[ \\t]+", " ").trim().replaceAll(" +([，。！？；、,.;!?])", "$1");
+        // Mirror Python normalize_text: Cantonese (accent=yue) gets Hong Kong traditional
+        // conversion after Chinese TN, so simplified input (and TN output such as 万/点)
+        // is spoken as traditional. Only yue converts; chuan is accepted but unchanged.
+        if (!english && isYue(accent)) text = S2hkTable.convert(text);
         return new Result(text, input, version);
+    }
+    /** Mirror Python normalize_text: only Chinese accepts yue/chuan; other accents must be empty. */
+    private static boolean validAccent(String accent, String language) {
+        if (accent == null) return true;
+        String a = accent.trim().toLowerCase(Locale.ROOT);
+        if (a.isEmpty() || a.equals("none") || a.equals("null")) return true;
+        return language.equals("Chinese") && (a.equals("yue") || a.equals("chuan"));
+    }
+    private static boolean isYue(String accent) {
+        return accent != null && accent.trim().equalsIgnoreCase("yue");
     }
     private static String digits(String value, boolean english) {
         StringBuilder out = new StringBuilder();
